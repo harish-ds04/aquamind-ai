@@ -26,19 +26,401 @@ const AppState = {
   charts: {}
 };
 
-// API Client Helper with In-Memory Bulletproof Client-Side Fallback
+// Location Baselines Configuration
+const LOCATION_BASELINES = {
+  "Tank A": { name: "Tank A (North Academic Block)", mean: 4200.0, std_dev: 350.0, min_normal: 3400.0, max_normal: 5000.0, unit: "L/hr", capacity: 30000, level: "76%" },
+  "Tank B": { name: "Tank B (South Labs & Workshop)", mean: 6100.0, std_dev: 520.0, min_normal: 5000.0, max_normal: 7200.0, unit: "L/hr", capacity: 45000, level: "68%" },
+  "Tank C": { name: "Tank C (Hostels & Dining Facility)", mean: 8400.0, std_dev: 680.0, min_normal: 7000.0, max_normal: 9800.0, unit: "L/hr", capacity: 60000, level: "82%" },
+  "Main Pipeline": { name: "Main Pipeline (Central Inflow Header)", mean: 22500.0, std_dev: 1400.0, min_normal: 19000.0, max_normal: 25500.0, unit: "L/hr", capacity: 150000, level: "Nominal Flow" }
+};
+
+// Full In-Memory Client Engine (Ensures 100% functionality on Static Edge / Vercel with zero 404s)
+const ClientEngine = {
+  isInitialized: false,
+
+  init() {
+    if (this.isInitialized) return;
+    this.reset();
+    this.isInitialized = true;
+  },
+
+  reset() {
+    const now = new Date();
+    const locations = ["Tank A", "Tank B", "Tank C", "Main Pipeline"];
+    let readingCounter = 1001;
+    let alertCounter = 501;
+    let anomalyCounter = 201;
+
+    AppState.readings = [];
+    AppState.anomalies = [];
+    AppState.alerts = [];
+    AppState.activity = [];
+
+    // Seed historical telemetry readings
+    for (let i = 12; i >= 0; i--) {
+      const t = new Date(now.getTime() - i * 2 * 3600 * 1000);
+      const timeStr = t.toISOString().replace('T', ' ').substring(0, 19);
+
+      for (const loc of locations) {
+        const meta = LOCATION_BASELINES[loc];
+        let val;
+        if (loc === "Tank B" && i === 4) {
+          val = meta.mean + meta.std_dev * 3.8;
+        } else if (loc === "Main Pipeline" && i === 8) {
+          val = meta.mean + meta.std_dev * 4.5;
+        } else {
+          val = meta.mean + (Math.random() * 2 - 1) * meta.std_dev * 1.1;
+        }
+        val = Math.round(Math.max(val, 500.0) * 10) / 10;
+        const evaluation = this.evaluateReading(loc, val, timeStr);
+
+        const rId = `RDG-${readingCounter++}`;
+        const record = {
+          id: rId,
+          location: loc,
+          consumption: val,
+          unit: "L/hr",
+          timestamp: timeStr,
+          classification: evaluation.classification,
+          severity: evaluation.severity,
+          is_anomaly: evaluation.is_anomaly,
+          deviation_percent: evaluation.deviation_percent
+        };
+        AppState.readings.unshift(record);
+
+        if (evaluation.is_anomaly) {
+          const anomId = `ANOM-${anomalyCounter++}`;
+          AppState.anomalies.unshift({
+            id: anomId,
+            reading_id: rId,
+            ...evaluation
+          });
+
+          const alId = `ALT-${alertCounter++}`;
+          const status = i > 4 ? "RESOLVED" : "ACTIVE";
+          AppState.alerts.unshift({
+            id: alId,
+            anomaly_id: anomId,
+            location: loc,
+            reading_id: rId,
+            consumption: val,
+            severity: evaluation.severity,
+            timestamp: timeStr,
+            explanation: evaluation.explanation,
+            recommendation: evaluation.recommendation,
+            possible_causes: evaluation.possible_causes,
+            status: status,
+            resolved_at: status === "RESOLVED" ? new Date(t.getTime() + 3600 * 1000).toISOString().replace('T', ' ').substring(0, 19) : null,
+            resolution_notes: status === "RESOLVED" ? "Campus facilities inspected valve flange and verified tight seal." : null
+          });
+        }
+      }
+    }
+
+    // Initial activity log
+    AppState.activity = [
+      { id: "EVT-01", timestamp: new Date(now.getTime() - 14 * 60000).toTimeString().substring(0, 8), event: "Automated telemetry sweep completed for all 4 campus monitoring nodes.", type: "telemetry", severity: "normal" },
+      { id: "EVT-02", timestamp: new Date(now.getTime() - 45 * 60000).toTimeString().substring(0, 8), event: "Tank B consumption alert acknowledged by Facility Desk.", type: "alert", severity: "warning" },
+      { id: "EVT-03", timestamp: new Date(now.getTime() - 130 * 60000).toTimeString().substring(0, 8), event: "Main Pipeline junction pressure check validated (3.4 bar nominal).", type: "system", severity: "normal" }
+    ];
+
+    this.recomputeMetrics();
+  },
+
+  evaluateReading(location, consumption, timestamp) {
+    const meta = LOCATION_BASELINES[location] || { mean: 5000.0, max_normal: 6500.0 };
+    const diff = consumption - meta.mean;
+    const pct = Math.round((diff / meta.mean) * 1000) / 10;
+
+    let classification = "NORMAL";
+    let severity = "normal";
+    let is_anomaly = false;
+    let explanation = "Consumption is within established expected operational range for this monitoring node.";
+    let recommendation = "Routine continuous monitoring. No physical maintenance required.";
+    let possible_causes = ["Regular institutional schedule", "Nominal fixture flow"];
+
+    if (consumption > meta.max_normal || pct > 20.0) {
+      if (pct <= 50.0) {
+        classification = "WARNING";
+        severity = "warning";
+        is_anomaly = true;
+        explanation = `Consumption is ${pct}% above baseline (+${formatNum(diff)} L). Elevated demand or moderate localized leakage suspected.`;
+        recommendation = `Verify secondary meter telemetry and schedule inspection of ${location} distribution line within 12 hours.`;
+        possible_causes = ["Unusual institutional or laboratory demand", "Minor fixture drip or faulty float valve", "Intermittent pipe joint seepage", "Telemetry sensor calibration drift"];
+      } else {
+        classification = "CRITICAL";
+        severity = "critical";
+        is_anomaly = true;
+        explanation = `Significant surge detected: ${pct}% above historical baseline (+${formatNum(diff)} L). Immediate investigation required.`;
+        recommendation = `Priority physical inspection: Dispatch campus facilities team to inspect ${location} main valves and pipeline junctions.`;
+        possible_causes = ["Underground pipeline rupture or joint separation", "Overhead storage tank overflow or stuck float valve", "Unattended high-flow commercial/laboratory outlet", "Flow sensor telemetry malfunction"];
+      }
+    }
+
+    return {
+      location,
+      consumption: Math.round(consumption * 10) / 10,
+      baseline: meta.mean,
+      deviation_litres: Math.round(diff * 10) / 10,
+      deviation_percent: pct,
+      classification,
+      severity,
+      is_anomaly,
+      explanation,
+      recommendation,
+      possible_causes,
+      timestamp: timestamp || new Date().toISOString().replace('T', ' ').substring(0, 19)
+    };
+  },
+
+  recomputeMetrics() {
+    let total = 0;
+    for (const r of AppState.readings) total += r.consumption;
+    const abnormalCount = AppState.readings.filter(r => r.is_anomaly).length;
+    const activeAlerts = AppState.alerts.filter(a => a.status === "ACTIVE" || a.status === "ACKNOWLEDGED").length;
+    let wastage = 0;
+    for (const an of AppState.anomalies) {
+      if (an.deviation_litres > 0) wastage += an.deviation_litres;
+    }
+
+    AppState.metrics = {
+      total_consumption_litres: Math.round(total * 10) / 10,
+      daily_average_litres: 142850.0,
+      abnormal_readings_count: abnormalCount,
+      active_alerts_count: activeAlerts,
+      estimated_wastage_litres: Math.round(wastage * 10) / 10,
+      efficiency_percentage: 82,
+      daily_quota_litres: 175000,
+      last_updated: new Date().toTimeString().substring(0, 8),
+      monitoring_nodes_online: 4,
+      total_nodes: 4
+    };
+
+    AppState.nodes = Object.keys(LOCATION_BASELINES).map(loc => {
+      const meta = LOCATION_BASELINES[loc];
+      const recent = AppState.readings.find(r => r.location === loc);
+      return {
+        id: loc,
+        name: meta.name,
+        latest_consumption: recent ? recent.consumption : meta.mean,
+        unit: meta.unit,
+        mean_baseline: meta.mean,
+        min_normal: meta.min_normal,
+        max_normal: meta.max_normal,
+        status: recent ? recent.classification : "NORMAL",
+        latest_time: recent ? recent.timestamp : "Recent",
+        capacity: meta.capacity,
+        level: meta.level
+      };
+    });
+  },
+
+  addReading(location, consumption) {
+    const timeStr = new Date().toISOString().replace('T', ' ').substring(0, 19);
+    const evaluation = this.evaluateReading(location, consumption, timeStr);
+    const rId = `RDG-${Math.floor(Math.random() * 8000 + 1000)}`;
+
+    const record = {
+      id: rId,
+      location,
+      consumption: Math.round(consumption * 10) / 10,
+      unit: "L/hr",
+      timestamp: timeStr,
+      classification: evaluation.classification,
+      severity: evaluation.severity,
+      is_anomaly: evaluation.is_anomaly,
+      deviation_percent: evaluation.deviation_percent
+    };
+    AppState.readings.unshift(record);
+
+    let createdAlert = null;
+    if (evaluation.is_anomaly) {
+      const anomId = `ANOM-${Math.floor(Math.random() * 800 + 100)}`;
+      AppState.anomalies.unshift({
+        id: anomId,
+        reading_id: rId,
+        ...evaluation
+      });
+
+      const alId = `ALT-${Math.floor(Math.random() * 800 + 100)}`;
+      createdAlert = {
+        id: alId,
+        anomaly_id: anomId,
+        location,
+        reading_id: rId,
+        consumption: Math.round(consumption * 10) / 10,
+        severity: evaluation.severity,
+        timestamp: timeStr,
+        explanation: evaluation.explanation,
+        recommendation: evaluation.recommendation,
+        possible_causes: evaluation.possible_causes,
+        status: "ACTIVE",
+        resolved_at: null,
+        resolution_notes: null
+      };
+      AppState.alerts.unshift(createdAlert);
+
+      AppState.activity.unshift({
+        id: `EVT-${Math.floor(Math.random() * 900 + 100)}`,
+        timestamp: new Date().toTimeString().substring(0, 8),
+        event: `Anomaly detected at ${location}: ${formatNum(consumption)} L/hr (+${evaluation.deviation_percent}%)`,
+        type: "anomaly",
+        severity: evaluation.severity
+      });
+    } else {
+      AppState.activity.unshift({
+        id: `EVT-${Math.floor(Math.random() * 900 + 100)}`,
+        timestamp: new Date().toTimeString().substring(0, 8),
+        event: `Nominal reading captured at ${location}: ${formatNum(consumption)} L/hr (within threshold).`,
+        type: "reading",
+        severity: "normal"
+      });
+    }
+
+    this.recomputeMetrics();
+    return { reading: record, evaluation, alert: createdAlert };
+  },
+
+  simulateNormal(location) {
+    const loc = location || ["Tank A", "Tank B", "Tank C", "Main Pipeline"][Math.floor(Math.random() * 4)];
+    const meta = LOCATION_BASELINES[loc];
+    const val = meta.mean + (Math.random() * 1.6 - 0.8) * meta.std_dev;
+    return this.addReading(loc, Math.round(val * 10) / 10);
+  },
+
+  simulateAbnormal(location, severity) {
+    const loc = location || ["Tank B", "Main Pipeline", "Tank C"][Math.floor(Math.random() * 3)];
+    const meta = LOCATION_BASELINES[loc];
+    const factor = severity === "warning" ? (1.30 + Math.random() * 0.18) : (1.65 + Math.random() * 0.50);
+    const val = meta.mean * factor;
+    return this.addReading(loc, Math.round(val * 10) / 10);
+  },
+
+  acknowledgeAlert(alertId) {
+    const al = AppState.alerts.find(a => a.id === alertId);
+    if (al && al.status === "ACTIVE") {
+      al.status = "ACKNOWLEDGED";
+      AppState.activity.unshift({
+        id: `EVT-${Math.floor(Math.random() * 900 + 100)}`,
+        timestamp: new Date().toTimeString().substring(0, 8),
+        event: `Alert ${alertId} at ${al.location} acknowledged by operator.`,
+        type: "alert",
+        severity: "warning"
+      });
+      this.recomputeMetrics();
+      return true;
+    }
+    return false;
+  },
+
+  resolveAlert(alertId, notes) {
+    const al = AppState.alerts.find(a => a.id === alertId);
+    if (al) {
+      al.status = "RESOLVED";
+      al.resolved_at = new Date().toISOString().replace('T', ' ').substring(0, 19);
+      al.resolution_notes = notes || "Physical inspection verified; flow normalized.";
+      AppState.activity.unshift({
+        id: `EVT-${Math.floor(Math.random() * 900 + 100)}`,
+        timestamp: new Date().toTimeString().substring(0, 8),
+        event: `Alert ${alertId} resolved. Inspection marked completed.`,
+        type: "alert",
+        severity: "normal"
+      });
+      this.recomputeMetrics();
+      return true;
+    }
+    return false;
+  },
+
+  getChartData(timeframe) {
+    const now = new Date();
+    if (timeframe === "24H") {
+      const labels = [];
+      for (let i = 11; i >= 0; i--) {
+        const d = new Date(now.getTime() - i * 2 * 3600 * 1000);
+        labels.push(d.toTimeString().substring(0, 5));
+      }
+      const baseline = [18200, 16400, 15100, 14900, 18500, 24100, 26300, 25800, 23900, 22100, 20800, 21400];
+      const actual = baseline.map(b => b + Math.floor(Math.random() * 850 - 400));
+      const anomalies = [null, null, null, null, null, null, 31200, null, null, null, null, null];
+      return { timeframe, labels, baseline, actual, anomalies, unit: "L" };
+    } else if (timeframe === "30D") {
+      const labels = [];
+      const months = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
+      for (let i = 14; i >= 0; i--) {
+        const d = new Date(now.getTime() - i * 2 * 86400 * 1000);
+        labels.push(`${months[d.getMonth()]} ${d.getDate()}`);
+      }
+      const baseline = labels.map(() => 138000 + Math.floor(Math.random() * 8000 - 4000));
+      const actual = baseline.map(b => b + Math.floor(Math.random() * 11000 - 5000));
+      const anomalies = labels.map((_, idx) => idx === 8 ? 168000 : null);
+      return { timeframe, labels, baseline, actual, anomalies, unit: "L" };
+    } else {
+      const days = ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"];
+      const labels = [];
+      for (let i = 6; i >= 0; i--) {
+        const d = new Date(now.getTime() - i * 86400 * 1000);
+        labels.push(`${days[d.getDay()]} ${d.getDate()}`);
+      }
+      const baseline = [141000, 139500, 144200, 142000, 146100, 138000, 142850];
+      const actual = [142500, 138900, 149800, 143100, 168400, 137800, 145920];
+      const anomalies = [null, null, null, null, 168400, null, null];
+      return { timeframe, labels, baseline, actual, anomalies, unit: "L" };
+    }
+  },
+
+  getAnalyticsData() {
+    return {
+      location_distribution: [
+        { location: "Tank A (Hostels)", percentage: 17.5, litres_day: 25200 },
+        { location: "Tank B (Labs & Mech)", percentage: 25.4, litres_day: 36600 },
+        { location: "Tank C (Residential/Dining)", percentage: 35.1, litres_day: 50400 },
+        { location: "Main Pipeline (Direct Inflow)", percentage: 22.0, litres_day: 31500 }
+      ],
+      weekly_comparison: {
+        days: ["Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun"],
+        current_week: [142000, 139000, 149000, 143500, 168000, 137000, 145000],
+        previous_week: [141000, 140500, 143000, 142000, 144500, 139000, 141200]
+      },
+      monthly_summary: {
+        months: ["Jun", "Jul", "Aug", "Sep", "Oct", "Nov (Est)"],
+        total_consumption_kL: [4250, 4390, 4180, 4420, 4310, 4280],
+        abnormal_incidents: [3, 5, 2, 6, 4, 3]
+      },
+      future_forecast: {
+        days: ["+1 Day", "+2 Days", "+3 Days", "+4 Days", "+5 Days", "+6 Days", "+7 Days"],
+        predicted_consumption: [143500, 144100, 142800, 141900, 146200, 138500, 143000],
+        upper_bound: [148500, 149200, 147800, 146900, 151500, 143500, 148000],
+        lower_bound: [138500, 139000, 137800, 136900, 140900, 133500, 138000],
+        methodology: "Simulated 7-day rolling ARIMA projection with 95% confidence bands."
+      }
+    };
+  }
+};
+
+// Unified API Client: Runs 100% locally on ClientEngine on Vercel/Static hosting with zero 404s
 const API = {
+  isLocalServer: (window.location.hostname === 'localhost' || window.location.hostname === '127.0.0.1') && (window.location.port === '5000'),
+
   async get(url) {
+    ClientEngine.init();
+    if (!this.isLocalServer) {
+      return this.routeClientGet(url);
+    }
     try {
       const res = await fetch(url);
       if (!res.ok) throw new Error(`HTTP ${res.status}`);
       return await res.json();
     } catch (e) {
-      console.warn(`API GET ${url} fallback triggered:`, e);
-      return MockBackend.handleGet(url);
+      return this.routeClientGet(url);
     }
   },
+
   async post(url, data) {
+    ClientEngine.init();
+    if (!this.isLocalServer) {
+      return this.routeClientPost(url, data);
+    }
     try {
       const res = await fetch(url, {
         method: 'POST',
@@ -48,122 +430,58 @@ const API = {
       if (!res.ok) throw new Error(`HTTP ${res.status}`);
       return await res.json();
     } catch (e) {
-      console.warn(`API POST ${url} fallback triggered:`, e);
-      return MockBackend.handlePost(url, data);
+      return this.routeClientPost(url, data);
     }
-  }
-};
+  },
 
-// Client-side fallback mock backend (ensures prototype works even if opened as static file)
-const MockBackend = {
-  handleGet(url) {
+  routeClientGet(url) {
     if (url.includes('/api/metrics')) return AppState.metrics;
-    if (url.includes('/api/nodes')) return [
-      { id: 'Tank A', name: 'Tank A (North Academic)', latest_consumption: 4210.0, unit: 'L/hr', mean_baseline: 4200.0, status: 'NORMAL', level: '76%' },
-      { id: 'Tank B', name: 'Tank B (South Labs)', latest_consumption: 8940.0, unit: 'L/hr', mean_baseline: 6100.0, status: 'WARNING', level: '68%' },
-      { id: 'Tank C', name: 'Tank C (Hostels & Dining)', latest_consumption: 8420.0, unit: 'L/hr', mean_baseline: 8400.0, status: 'NORMAL', level: '82%' },
-      { id: 'Main Pipeline', name: 'Main Pipeline Header', latest_consumption: 22450.0, unit: 'L/hr', mean_baseline: 22500.0, status: 'NORMAL', level: 'Nominal Flow' }
-    ];
-    if (url.includes('/api/readings')) return AppState.readings;
+    if (url.includes('/api/nodes')) return AppState.nodes;
+    if (url.includes('/api/readings')) {
+      const u = new URL(url, 'http://localhost');
+      const loc = u.searchParams.get('location');
+      const status = u.searchParams.get('status');
+      const limit = parseInt(u.searchParams.get('limit') || '60', 10);
+      let results = AppState.readings;
+      if (loc && loc !== 'all') results = results.filter(r => r.location.toLowerCase() === loc.toLowerCase());
+      if (status && status !== 'all') results = results.filter(r => r.classification.toLowerCase() === status.toLowerCase());
+      return results.slice(0, limit);
+    }
     if (url.includes('/api/anomalies')) return AppState.anomalies;
     if (url.includes('/api/alerts')) return AppState.alerts;
     if (url.includes('/api/activity')) return AppState.activity;
     if (url.includes('/api/chart')) {
-      return {
-        timeframe: '7D',
-        labels: ['Mon 17', 'Tue 18', 'Wed 19', 'Thu 20', 'Fri 21', 'Sat 22', 'Sun 23'],
-        actual: [142500, 138900, 149800, 143100, 168400, 137800, 145920],
-        baseline: [141000, 139500, 144200, 142000, 146100, 138000, 142850],
-        anomalies: [null, null, null, null, 168400, null, null]
-      };
+      const u = new URL(url, 'http://localhost');
+      const tf = u.searchParams.get('timeframe') || '7D';
+      return ClientEngine.getChartData(tf);
     }
-    if (url.includes('/api/analytics')) {
-      return {
-        location_distribution: [
-          { location: "Tank A (Hostels)", percentage: 17.5 },
-          { location: "Tank B (Labs & Mech)", percentage: 25.4 },
-          { location: "Tank C (Residential/Dining)", percentage: 35.1 },
-          { location: "Main Pipeline (Direct Inflow)", percentage: 22.0 }
-        ],
-        weekly_comparison: {
-          days: ["Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun"],
-          current_week: [142000, 139000, 149000, 143500, 168000, 137000, 145000],
-          previous_week: [141000, 140500, 143000, 142000, 144500, 139000, 141200]
-        },
-        future_forecast: {
-          days: ["+1 Day", "+2 Days", "+3 Days", "+4 Days", "+5 Days", "+6 Days", "+7 Days"],
-          predicted_consumption: [143500, 144100, 142800, 141900, 146200, 138500, 143000],
-          upper_bound: [148500, 149200, 147800, 146900, 151500, 143500, 148000],
-          lower_bound: [138500, 139000, 137800, 136900, 140900, 133500, 138000]
-        }
-      };
-    }
+    if (url.includes('/api/analytics')) return ClientEngine.getAnalyticsData();
     return null;
   },
-  handlePost(url, data) {
+
+  routeClientPost(url, data) {
     if (url.includes('/api/simulate')) {
-      const isAbnormal = data.mode === 'abnormal';
-      const loc = isAbnormal ? 'Tank B' : 'Tank A';
-      const val = isAbnormal ? 10850.0 : 4210.0;
-      const reading = {
-        id: `RDG-${Math.floor(Math.random() * 8000 + 1000)}`,
-        location: loc,
-        consumption: val,
-        unit: 'L/hr',
-        timestamp: new Date().toLocaleTimeString(),
-        classification: isAbnormal ? 'CRITICAL' : 'NORMAL',
-        severity: isAbnormal ? 'critical' : 'normal',
-        is_anomaly: isAbnormal,
-        deviation_percent: isAbnormal ? 77.9 : 0.2
-      };
-      AppState.readings.unshift(reading);
-      if (isAbnormal) {
-        AppState.anomalies.unshift({
-          id: `ANOM-${Math.floor(Math.random() * 800 + 100)}`,
-          location: loc,
-          consumption: val,
-          baseline: 6100.0,
-          deviation_litres: 4750.0,
-          deviation_percent: 77.9,
-          classification: 'CRITICAL',
-          severity: 'critical',
-          explanation: 'Surge detected: 77.9% above baseline. Physical inspection required.',
-          recommendation: 'Inspect Tank B distribution valve.',
-          possible_causes: ['Underground pipe rupture', 'Stuck float valve', 'Sensor drift'],
-          timestamp: new Date().toLocaleTimeString()
-        });
-        AppState.alerts.unshift({
-          id: `ALT-${Math.floor(Math.random() * 800 + 100)}`,
-          location: loc,
-          status: 'ACTIVE',
-          severity: 'critical',
-          explanation: 'Surge detected: 77.9% above baseline.',
-          recommendation: 'Inspect Tank B distribution valve.',
-          timestamp: new Date().toLocaleTimeString()
-        });
-      }
-      return { reading };
+      return data.mode === 'abnormal' ? ClientEngine.simulateAbnormal(data.location, data.severity) : ClientEngine.simulateNormal(data.location);
     }
     if (url.includes('/api/readings')) {
-      const val = parseFloat(data.consumption);
-      const isAnom = val > 7500;
-      const reading = {
-        id: `RDG-${Math.floor(Math.random() * 8000 + 1000)}`,
-        location: data.location || 'Tank A',
-        consumption: val,
-        unit: 'L/hr',
-        timestamp: new Date().toLocaleTimeString(),
-        classification: isAnom ? 'CRITICAL' : 'NORMAL',
-        severity: isAnom ? 'critical' : 'normal',
-        is_anomaly: isAnom,
-        deviation_percent: isAnom ? 65.0 : 1.5
-      };
-      AppState.readings.unshift(reading);
-      return { reading };
+      return ClientEngine.addReading(data.location || 'Tank A', parseFloat(data.consumption));
     }
-    if (url.includes('/acknowledge')) return { status: 'ACKNOWLEDGED' };
-    if (url.includes('/resolve')) return { status: 'RESOLVED' };
-    if (url.includes('/reset')) return { message: 'Reset' };
+    if (url.includes('/acknowledge')) {
+      const match = url.match(/\/alerts\/([^\/]+)\/acknowledge/);
+      const id = match ? match[1] : null;
+      if (id && ClientEngine.acknowledgeAlert(id)) return { status: 'ACKNOWLEDGED' };
+      return { ok: true };
+    }
+    if (url.includes('/resolve')) {
+      const match = url.match(/\/alerts\/([^\/]+)\/resolve/);
+      const id = match ? match[1] : null;
+      if (id && ClientEngine.resolveAlert(id, data.notes)) return { status: 'RESOLVED' };
+      return { ok: true };
+    }
+    if (url.includes('/api/reset')) {
+      ClientEngine.reset();
+      return { message: 'Reset' };
+    }
     return { ok: true };
   }
 };
