@@ -1,0 +1,869 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>AquaMind AI — Smart Water Intelligence & Monitoring Platform</title>
+  
+  <!-- Typography -->
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=DM+Sans:ital,opsz,wght@0,9..40,400;0,9..40,500;0,9..40,600;0,9..40,700;1,9..40,400&family=IBM+Plex+Mono:wght@400;500;600&family=Source+Sans+3:ital,wght@0,400;0,500;0,600;0,700;1,400&display=swap" rel="stylesheet">
+  
+  <!-- Stylesheet -->
+  <link rel="stylesheet" href="./static/css/style.css">
+
+  <!-- Chart.js -->
+  <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+</head>
+<body>
+
+  <div class="app-container">
+
+    <!-- ====================================================================
+         LEFT SIDEBAR (Matches Reference Layout & Tone)
+         ==================================================================== -->
+    <aside class="sidebar">
+      <div class="sidebar-header">
+        <a href="#overview" class="brand-badge">
+          <div class="brand-icon-box">
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+              <path d="M12 2.69l5.66 5.66a8 8 0 1 1-11.31 0z"></path>
+            </svg>
+          </div>
+          <div>
+            <span class="brand-title">AquaMind AI</span>
+            <span class="brand-tagline-micro">Smart Water SaaS</span>
+          </div>
+        </a>
+      </div>
+
+      <div class="sidebar-search-box">
+        <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="color: var(--text-muted);">
+          <circle cx="11" cy="11" r="8"></circle>
+          <line x1="21" y1="21" x2="16.65" y2="16.65"></line>
+        </svg>
+        <input type="text" placeholder="Search nodes, alerts..." readonly onclick="document.querySelector('[data-view=monitoring]').click()">
+        <span class="sidebar-kbd">&#8984;K</span>
+      </div>
+
+      <nav class="sidebar-nav">
+        <span class="nav-section-label">Main Platform</span>
+        
+        <a class="nav-item active" data-view="overview">
+          <span class="nav-icon">
+            <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+              <rect x="3" y="3" width="7" height="7"></rect>
+              <rect x="14" y="3" width="7" height="7"></rect>
+              <rect x="14" y="14" width="7" height="7"></rect>
+              <rect x="3" y="14" width="7" height="7"></rect>
+            </svg>
+          </span>
+          <span>Overview</span>
+        </a>
+
+        <a class="nav-item" data-view="monitoring">
+          <span class="nav-icon">
+            <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+              <path d="M12 2.69l5.66 5.66a8 8 0 1 1-11.31 0z"></path>
+            </svg>
+          </span>
+          <span>Water Monitoring</span>
+        </a>
+
+        <a class="nav-item" data-view="anomaly">
+          <span class="nav-icon">
+            <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+              <circle cx="12" cy="12" r="10"></circle>
+              <line x1="12" y1="8" x2="12" y2="12"></line>
+              <line x1="12" y1="16" x2="12.01" y2="16"></line>
+            </svg>
+          </span>
+          <span>AI Detection</span>
+          <span class="nav-badge danger" id="sidebarAnomalyBadge">2</span>
+        </a>
+
+        <a class="nav-item" data-view="analytics">
+          <span class="nav-icon">
+            <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+              <line x1="18" y1="20" x2="18" y2="10"></line>
+              <line x1="12" y1="20" x2="12" y2="4"></line>
+              <line x1="6" y1="20" x2="6" y2="14"></line>
+            </svg>
+          </span>
+          <span>Analytics</span>
+        </a>
+
+        <a class="nav-item" data-view="alerts">
+          <span class="nav-icon">
+            <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+              <path d="M18 8A6 6 0 0 0 6 8c0 7-3 9-3 9h18s-3-2-3-9"></path>
+              <path d="M13.73 21a2 2 0 0 1-3.46 0"></path>
+            </svg>
+          </span>
+          <span>Alerts &amp; Maintenance</span>
+          <span class="nav-badge danger" id="sidebarAlertBadge">1</span>
+        </a>
+
+        <span class="nav-section-label" style="margin-top: 10px;">Governance</span>
+
+        <a class="nav-item" data-view="about">
+          <span class="nav-icon">
+            <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+              <circle cx="12" cy="12" r="10"></circle>
+              <line x1="12" y1="16" x2="12" y2="12"></line>
+              <line x1="12" y1="8" x2="12.01" y2="8"></line>
+            </svg>
+          </span>
+          <span>About AquaMind</span>
+        </a>
+
+        <a class="nav-item" data-view="privacy">
+          <span class="nav-icon">
+            <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+              <path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"></path>
+            </svg>
+          </span>
+          <span>Privacy Policy</span>
+        </a>
+
+        <a class="nav-item" data-view="terms">
+          <span class="nav-icon">
+            <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+              <path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"></path>
+              <polyline points="14 2 14 8 20 8"></polyline>
+              <line x1="16" y1="13" x2="8" y2="13"></line>
+              <line x1="16" y1="17" x2="8" y2="17"></line>
+            </svg>
+          </span>
+          <span>Terms of Service</span>
+        </a>
+      </nav>
+
+      <!-- Spaces Telemetry Section (Reference match: Japan trip, Emergency fund, etc.) -->
+      <div class="sidebar-spaces-section">
+        <div style="font-size: 10px; font-family: var(--font-mono); text-transform: uppercase; color: var(--text-muted); margin-bottom: 8px; letter-spacing: 0.05em;">
+          Active Storage Nodes
+        </div>
+        <div class="sidebar-space-item">
+          <div class="space-item-header">
+            <span class="space-item-name">Tank A (Academic)</span>
+            <span class="space-item-val mono-num">76%</span>
+          </div>
+          <div class="space-progress-bar"><div class="space-progress-fill" style="width: 76%;"></div></div>
+        </div>
+        <div class="sidebar-space-item">
+          <div class="space-item-header">
+            <span class="space-item-name">Tank B (Labs)</span>
+            <span class="space-item-val mono-num">68%</span>
+          </div>
+          <div class="space-progress-bar"><div class="space-progress-fill active" style="width: 68%;"></div></div>
+        </div>
+        <div class="sidebar-space-item">
+          <div class="space-item-header">
+            <span class="space-item-name">Tank C (Hostels)</span>
+            <span class="space-item-val mono-num">82%</span>
+          </div>
+          <div class="space-progress-bar"><div class="space-progress-fill" style="width: 82%;"></div></div>
+        </div>
+      </div>
+
+      <!-- User Profile / Environment Footer -->
+      <div class="sidebar-footer">
+        <div class="user-profile-pill">
+          <div class="user-avatar">RC</div>
+          <div class="user-info">
+            <span class="user-name">Facility Operations</span>
+            <span class="user-role">RIT Campus Admin</span>
+          </div>
+        </div>
+        <span class="env-pill">Demo</span>
+      </div>
+    </aside>
+
+    <!-- ====================================================================
+         MAIN VIEWPORT
+         ==================================================================== -->
+    <main class="main-viewport">
+
+      <!-- Top Navbar -->
+      <header class="top-navbar">
+        <div class="top-navbar-left">
+          <button class="mobile-menu-toggle" id="mobileMenuToggle" aria-label="Toggle Menu">
+            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+              <line x1="3" y1="12" x2="21" y2="12"></line>
+              <line x1="3" y1="6" x2="21" y2="6"></line>
+              <line x1="3" y1="18" x2="21" y2="18"></line>
+            </svg>
+          </button>
+          <div class="page-title-badge">
+            <span>AquaMind AI</span>
+            <span class="location-tag">RIT Campus, Tamil Nadu</span>
+          </div>
+        </div>
+
+        <div class="top-navbar-right">
+          <div class="global-search-container">
+            <input type="text" class="global-search-input" placeholder="Search telemetry..." id="topNavbarSearch" onkeyup="if(event.key==='Enter') document.querySelector('[data-view=monitoring]').click();">
+            <svg class="search-icon-pos" width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+              <circle cx="11" cy="11" r="8"></circle>
+              <line x1="21" y1="21" x2="16.65" y2="16.65"></line>
+            </svg>
+          </div>
+
+          <button class="icon-btn" onclick="document.querySelector('[data-view=alerts]').click()" title="Active Alerts">
+            <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+              <path d="M18 8A6 6 0 0 0 6 8c0 7-3 9-3 9h18s-3-2-3-9"></path>
+              <path d="M13.73 21a2 2 0 0 1-3.46 0"></path>
+            </svg>
+            <span class="notification-dot"></span>
+          </button>
+
+          <button class="primary-btn" onclick="simulateAbnormalUsage()">
+            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+              <polygon points="13 2 3 14 12 14 11 22 21 10 12 10 13 2"></polygon>
+            </svg>
+            <span>Simulate Anomaly</span>
+          </button>
+        </div>
+      </header>
+
+      <!-- Main Content Container -->
+      <div class="content-area">
+
+        <!-- System Demonstration Mode Banner -->
+        <div class="system-status-banner">
+          <div class="banner-left">
+            <span class="pulse-indicator"></span>
+            <span><strong>System Status:</strong> Operational &bull; Monitoring Environment: <span class="banner-tag">Demonstration Mode (Simulated Data)</span></span>
+          </div>
+          <div class="banner-actions">
+            <span class="mono-num" style="font-size: 11px; color: var(--text-muted);">Sync: <span id="lastUpdatedTimestamp">Live</span></span>
+            <button class="secondary-btn" style="padding: 3px 8px; font-size: 11px;" onclick="loadAllData()">
+              Refresh
+            </button>
+          </div>
+        </div>
+
+        <!-- ================================================================
+             VIEW 1: OVERVIEW DASHBOARD (Reference Aesthetic)
+             ================================================================ -->
+        <section id="view-overview" class="view-section active">
+
+          <div class="overview-grid">
+            
+            <!-- LEFT COLUMN: Greeting, Hero Chart, Recent Events -->
+            <div class="overview-left-col">
+              
+              <div class="greeting-header">
+                <h1 class="greeting-title">Good morning, Operations Team</h1>
+                <p class="greeting-subtitle">Here is the real-time consumption telemetry across RIT campus distribution nodes.</p>
+              </div>
+
+              <!-- Main Hero Chart Card (Matches Ferrow $48,010.18 card) -->
+              <div class="hero-chart-card">
+                <div class="hero-chart-header">
+                  <div>
+                    <div class="metric-caption">Total Inflow Consumption</div>
+                    <div class="hero-metric-val">
+                      <span id="metricTotalConsumption">142,850</span>
+                      <span class="hero-unit">Litres</span>
+                    </div>
+                    <div class="delta-pill">
+                      <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                        <polyline points="23 6 13.5 15.5 8.5 10.5 1 18"></polyline>
+                        <polyline points="17 6 23 6 23 12"></polyline>
+                      </svg>
+                      <span>+4.2% vs baseline &bull; Nominal Trend</span>
+                    </div>
+                  </div>
+
+                  <!-- Timeframe Switcher (1D, 7D, 30D, 1Y) -->
+                  <div class="timeframe-pill-group">
+                    <button class="time-pill-btn" data-timeframe="24H">24H</button>
+                    <button class="time-pill-btn active" data-timeframe="7D">7D</button>
+                    <button class="time-pill-btn" data-timeframe="30D">30D</button>
+                  </div>
+                </div>
+
+                <!-- Main Chart.js Container -->
+                <div class="chart-canvas-container">
+                  <canvas id="heroConsumptionChart"></canvas>
+                </div>
+
+                <!-- Subtle Legend Bar -->
+                <div class="chart-legend-bar">
+                  <div class="legend-item">
+                    <span class="legend-dot water"></span>
+                    <span>Observed Consumption (L)</span>
+                  </div>
+                  <div class="legend-item">
+                    <span class="legend-dot baseline"></span>
+                    <span>Expected Historical Baseline</span>
+                  </div>
+                  <div class="legend-item">
+                    <span class="legend-dot anomaly"></span>
+                    <span>Detected Anomaly Surge</span>
+                  </div>
+                </div>
+              </div>
+
+              <!-- Recent Events Card (Matches Ferrow Transactions List) -->
+              <div class="panel-card">
+                <div class="panel-header">
+                  <span class="panel-title">Recent Monitoring Telemetry</span>
+                  <a class="panel-link-action" onclick="document.querySelector('[data-view=monitoring]').click()">View All Readings &rarr;</a>
+                </div>
+                <div class="events-list" id="recentEventsList">
+                  <!-- Populated by JS -->
+                </div>
+              </div>
+
+            </div>
+
+            <!-- RIGHT COLUMN: Hardware Card, Simulator, Monthly Gauge -->
+            <div class="overview-right-col">
+
+              <!-- Metallic Infrastructure Node Card (Matches Ferrow metal debit card) -->
+              <div class="telemetry-node-card">
+                <div class="telemetry-card-top">
+                  <div class="node-chip-label">
+                    <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                      <rect x="2" y="2" width="20" height="20" rx="5" ry="5"></rect>
+                      <path d="M16 11.37A4 4 0 1 1 12.63 8 4 4 0 0 1 16 11.37z"></path>
+                      <line x1="17.5" y1="6.5" x2="17.51" y2="6.5"></line>
+                    </svg>
+                    <span>AquaMind Core Telemetry</span>
+                  </div>
+                  <svg class="sensor-wifi-icon" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                    <path d="M5 12.55a11 11 0 0 1 14.08 0"></path>
+                    <path d="M1.42 9a16 16 0 0 1 21.16 0"></path>
+                    <path d="M8.53 16.11a6 6 0 0 1 6.95 0"></path>
+                    <line x1="12" y1="20" x2="12.01" y2="20"></line>
+                  </svg>
+                </div>
+
+                <div class="node-hardware-id">NODE &bull;&bull;&bull;&bull; RIT-PL-01</div>
+
+                <div class="node-telemetry-metrics">
+                  <div>
+                    <div class="telemetry-item-label">Inflow Pressure</div>
+                    <div class="telemetry-item-val mono-num">3.40 bar</div>
+                  </div>
+                  <div>
+                    <div class="telemetry-item-label">Instantaneous Flow</div>
+                    <div class="telemetry-item-val mono-num">42.8 L/min</div>
+                  </div>
+                  <div>
+                    <div class="telemetry-item-label">Active Anomaly Flags</div>
+                    <div class="telemetry-item-val mono-num" id="metricAbnormalCount" style="color: var(--status-warning);">2</div>
+                  </div>
+                  <div>
+                    <div class="telemetry-item-label">Active Alerts</div>
+                    <div class="telemetry-item-val mono-num" id="metricActiveAlerts" style="color: var(--status-critical);">1</div>
+                  </div>
+                </div>
+              </div>
+
+              <!-- Interactive Simulator Panel (Matches "Quick send" in reference image) -->
+              <div class="simulator-panel">
+                <div class="panel-header" style="margin-bottom: 12px;">
+                  <span class="panel-title">Interactive Simulator</span>
+                  <span class="mono-num" style="font-size: 10px; color: var(--text-muted); text-transform: uppercase;">Judge Demo</span>
+                </div>
+
+                <div class="sim-actions-grid">
+                  <button class="sim-btn sim-normal" onclick="simulateNormalUsage()" title="Generate a safe baseline reading">
+                    <svg class="sim-btn-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                      <polyline points="20 6 9 17 4 12"></polyline>
+                    </svg>
+                    <span>Simulate Normal</span>
+                  </button>
+
+                  <button class="sim-btn sim-abnormal" onclick="simulateAbnormalUsage()" title="Generate an abnormal leak or burst reading">
+                    <svg class="sim-btn-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                      <polygon points="13 2 3 14 12 14 11 22 21 10 12 10 13 2"></polygon>
+                    </svg>
+                    <span>Simulate Leak/Surge</span>
+                  </button>
+                </div>
+
+                <!-- Custom Litre Input -->
+                <div class="custom-sim-box">
+                  <div style="font-size: 11px; color: var(--text-secondary);">Custom Reading Evaluator:</div>
+                  <div class="custom-sim-row">
+                    <select class="custom-loc-select" id="customSimLocation">
+                      <option value="Tank A">Tank A</option>
+                      <option value="Tank B">Tank B</option>
+                      <option value="Tank C">Tank C</option>
+                      <option value="Main Pipeline">Main Pipeline</option>
+                    </select>
+                    <input type="number" class="custom-sim-input" id="customSimInput" placeholder="e.g. 9800" min="100">
+                    <button class="sim-submit-btn" onclick="submitCustomReading()">Test</button>
+                  </div>
+                </div>
+
+                <div class="sim-reset-row">
+                  <span>Demonstration State</span>
+                  <span class="reset-link" onclick="resetDemonstrationData()">Reset to Baseline</span>
+                </div>
+              </div>
+
+              <!-- Circular Conservation Gauge (Matches Ferrow 74% monthly budget gauge) -->
+              <div class="conservation-gauge-card">
+                <div class="gauge-header">
+                  <span class="gauge-title">Conservation Efficiency</span>
+                  <span class="gauge-period">Daily Goal</span>
+                </div>
+
+                <div class="gauge-visual-container">
+                  <svg class="gauge-svg" viewBox="0 0 140 140">
+                    <!-- Background dashed track -->
+                    <circle class="gauge-track" cx="70" cy="70" r="60"></circle>
+                    <!-- Foreground animated arc -->
+                    <circle class="gauge-fill" id="gaugeCircleFill" cx="70" cy="70" r="60"></circle>
+                  </svg>
+                  <div class="gauge-inner-content">
+                    <span class="gauge-pct" id="gaugePercentVal">82%</span>
+                    <span class="gauge-sub-caption">Within Target</span>
+                  </div>
+                </div>
+
+                <div class="gauge-footer-meta" id="gaugeSpentLitres">
+                  142,850 of 175,000 L target
+                </div>
+                <div style="font-size: 11px; color: var(--text-muted); margin-top: 4px;">
+                  Estimated wastage prevented: <strong id="metricEstimatedWastage" style="color: var(--accent-water);">3,420 L</strong>
+                </div>
+              </div>
+
+            </div>
+
+          </div>
+
+        </section>
+
+        <!-- ================================================================
+             VIEW 2: WATER MONITORING
+             ================================================================ -->
+        <section id="view-monitoring" class="view-section">
+          
+          <div style="margin-bottom: 20px;">
+            <h1 class="greeting-title">Campus Water Monitoring Nodes</h1>
+            <p class="greeting-subtitle">Continuous telemetry stream across primary reservoir tanks and campus distribution pipelines.</p>
+          </div>
+
+          <!-- 4 Main Campus Nodes -->
+          <div class="monitoring-nodes-grid" id="monitoringNodesGrid">
+            <!-- Populated dynamically by JS -->
+          </div>
+
+          <!-- Readings Table Card -->
+          <div class="table-card">
+            <div class="table-filter-toolbar">
+              <div class="panel-title">Historical &amp; Live Telemetry Feed</div>
+              <div class="toolbar-filters">
+                <select class="filter-select" id="readingsLocFilter">
+                  <option value="all">All Locations</option>
+                  <option value="Tank A">Tank A</option>
+                  <option value="Tank B">Tank B</option>
+                  <option value="Tank C">Tank C</option>
+                  <option value="Main Pipeline">Main Pipeline</option>
+                </select>
+
+                <select class="filter-select" id="readingsStatusFilter">
+                  <option value="all">All Statuses</option>
+                  <option value="NORMAL">Normal</option>
+                  <option value="WARNING">Warning</option>
+                  <option value="CRITICAL">Critical</option>
+                </select>
+
+                <input type="text" class="filter-input" id="readingsSearchInput" placeholder="Filter ID or location...">
+                
+                <button class="secondary-btn" onclick="simulateNormalUsage()">
+                  + Simulated Reading
+                </button>
+              </div>
+            </div>
+
+            <div class="data-table-container">
+              <table class="data-table">
+                <thead>
+                  <tr>
+                    <th>Reading ID</th>
+                    <th>Monitoring Node</th>
+                    <th>Flow / Consumption</th>
+                    <th>Timestamp</th>
+                    <th>Deviation %</th>
+                    <th>Status Classification</th>
+                  </tr>
+                </thead>
+                <tbody id="readingsTableBody">
+                  <!-- Populated by JS -->
+                </tbody>
+              </table>
+            </div>
+          </div>
+
+        </section>
+
+        <!-- ================================================================
+             VIEW 3: AI ANOMALY DETECTION
+             ================================================================ -->
+        <section id="view-anomaly" class="view-section">
+          
+          <div style="margin-bottom: 20px;">
+            <h1 class="greeting-title">AI Anomaly Detection Engine</h1>
+            <p class="greeting-subtitle">Statistical deviation modeling and root-cause classification for water distribution anomalies.</p>
+          </div>
+
+          <!-- Architecture & Transparency Banner -->
+          <div class="ai-overview-panel">
+            <div class="model-architecture-card">
+              <span class="model-pill-tag">Phase 1 Engine: Statistical &amp; Configurable Thresholds</span>
+              <h3 style="font-size: 15px; margin-bottom: 6px;">Transparent Rule-Based Anomaly Classification</h3>
+              <p style="font-size: 13px; color: var(--text-secondary); line-height: 1.6;">
+                The Phase 1 demonstration computes dynamic percentage deviations against multi-day empirical baselines per node. Deviations within &plusmn;20% are classified as <strong>NORMAL</strong>, deviations between +20% and +50% trigger <strong>WARNING</strong>, and surges exceeding +50% trigger <strong>CRITICAL</strong> alerts.
+              </p>
+              <div class="ml-disclaimer-box">
+                <strong>Important Note on Leakage Attribution:</strong> Statistical anomalies indicate unusual volumetric consumption, which may result from actual physical pipe ruptures, increased institutional demand (e.g. symposium or laboratory wash), or faulty float valves. AquaMind presents transparent possible explanations rather than unsubstantiated certainty.
+              </div>
+            </div>
+
+            <div class="model-architecture-card">
+              <span class="model-pill-tag" style="background: var(--bg-panel-secondary); color: var(--accent-blue-muted);">Phase 2 Roadmap Architecture</span>
+              <h3 style="font-size: 15px; margin-bottom: 6px;">Machine Learning Integration</h3>
+              <p style="font-size: 12.5px; color: var(--text-secondary); line-height: 1.6;">
+                The backend code is pre-architected to seamlessly swap rule thresholds for an unsupervised <strong>Scikit-Learn Isolation Forest</strong> and autoencoder neural network trained on multi-month seasonal flow data.
+              </p>
+              <div style="margin-top: 10px; font-family: var(--font-mono); font-size: 11px; color: var(--accent-water);">
+                IsolationForest(contamination=0.03, random_state=42)
+              </div>
+            </div>
+          </div>
+
+          <!-- Anomalies List -->
+          <div style="margin-bottom: 12px; display: flex; justify-content: space-between; align-items: center;">
+            <h2 style="font-size: 15px;">Detected Anomaly Records</h2>
+            <button class="primary-btn" onclick="simulateAbnormalUsage()">Simulate New Surge Anomaly</button>
+          </div>
+
+          <div class="anomaly-cards-grid" id="anomaliesGrid">
+            <!-- Populated by JS -->
+          </div>
+
+        </section>
+
+        <!-- ================================================================
+             VIEW 4: CONSUMPTION ANALYTICS
+             ================================================================ -->
+        <section id="view-analytics" class="view-section">
+          
+          <div style="margin-bottom: 20px;">
+            <h1 class="greeting-title">Consumption Analytics &amp; Forecasting</h1>
+            <p class="greeting-subtitle">Long-term consumption patterns, multi-node comparisons, and simulated demand projections.</p>
+          </div>
+
+          <!-- Analytics Stat Strip -->
+          <div class="analytics-metrics-strip">
+            <div class="analytics-stat-box">
+              <div class="metric-caption">Daily Campus Mean</div>
+              <div class="hero-metric-val" style="font-size: 22px;">
+                <span id="metricDailyAvg">142,850</span> <span class="hero-unit">L/day</span>
+              </div>
+              <div style="font-size: 11px; color: var(--text-secondary); margin-top: 4px;">Baseline target: 140,000 L</div>
+            </div>
+            <div class="analytics-stat-box">
+              <div class="metric-caption">Estimated Waste Averted</div>
+              <div class="hero-metric-val" style="font-size: 22px; color: var(--accent-water);">
+                3,420 <span class="hero-unit">L</span>
+              </div>
+              <div style="font-size: 11px; color: var(--text-secondary); margin-top: 4px;">Identified by anomaly alerts</div>
+            </div>
+            <div class="analytics-stat-box">
+              <div class="metric-caption">Distribution Efficiency</div>
+              <div class="hero-metric-val" style="font-size: 22px; color: var(--status-success);">
+                82%
+              </div>
+              <div style="font-size: 11px; color: var(--text-secondary); margin-top: 4px;">Target quota: 175,000 L/day</div>
+            </div>
+            <div class="analytics-stat-box">
+              <div class="metric-caption">Telemetry Nodes Active</div>
+              <div class="hero-metric-val" style="font-size: 22px;">
+                4 / 4
+              </div>
+              <div style="font-size: 11px; color: var(--text-secondary); margin-top: 4px;">100% telemetry uptime</div>
+            </div>
+          </div>
+
+          <!-- Charts Grid -->
+          <div class="analytics-charts-grid">
+            <div class="panel-card">
+              <div class="panel-header">
+                <span class="panel-title">Weekly Comparison (Current vs Prior Week)</span>
+              </div>
+              <div style="position: relative; height: 240px;">
+                <canvas id="analyticsWeeklyChart"></canvas>
+              </div>
+            </div>
+
+            <div class="panel-card">
+              <div class="panel-header">
+                <span class="panel-title">Campus Inflow Share by Facility</span>
+              </div>
+              <div style="position: relative; height: 240px;">
+                <canvas id="analyticsDistributionChart"></canvas>
+              </div>
+            </div>
+          </div>
+
+          <!-- Forecasting Chart -->
+          <div class="panel-card">
+            <div class="panel-header">
+              <div>
+                <span class="panel-title">Simulated 7-Day Demand Projection</span>
+                <div style="font-size: 11px; color: var(--text-secondary); margin-top: 2px;">
+                  Statistical predictive estimate with 95% confidence interval bounds.
+                </div>
+              </div>
+              <span class="mono-num" style="font-size: 11px; color: var(--accent-water);">ARIMA / Prophet Simulated</span>
+            </div>
+            <div style="position: relative; height: 240px; margin-top: 10px;">
+              <canvas id="analyticsForecastChart"></canvas>
+            </div>
+          </div>
+
+        </section>
+
+        <!-- ================================================================
+             VIEW 5: ALERTS & MAINTENANCE
+             ================================================================ -->
+        <section id="view-alerts" class="view-section">
+          
+          <div style="margin-bottom: 20px;">
+            <h1 class="greeting-title">Alerts &amp; Maintenance Management</h1>
+            <p class="greeting-subtitle">Review, acknowledge, and resolve physical facility inspection requests triggered by telemetry anomalies.</p>
+          </div>
+
+          <div class="alert-management-toolbar">
+            <div style="display: flex; gap: 10px; align-items: center;">
+              <select class="filter-select" id="alertStatusFilter">
+                <option value="all">All Alert Statuses</option>
+                <option value="ACTIVE">Active Only</option>
+                <option value="ACKNOWLEDGED">Acknowledged Only</option>
+                <option value="RESOLVED">Resolved Only</option>
+              </select>
+              <input type="text" class="filter-input" id="alertSearchInput" placeholder="Search alerts...">
+            </div>
+
+            <div style="display: flex; gap: 8px;">
+              <button class="secondary-btn" onclick="simulateAbnormalUsage()">
+                Simulate New Alert
+              </button>
+            </div>
+          </div>
+
+          <div class="alerts-list-container" id="alertsListContainer">
+            <!-- Populated by JS -->
+          </div>
+
+        </section>
+
+        <!-- ================================================================
+             VIEW 6: ABOUT AQUAMIND
+             ================================================================ -->
+        <section id="view-about" class="view-section">
+          
+          <div class="info-doc-container">
+            <div class="doc-header">
+              <h1 style="font-size: 24px; margin-bottom: 6px;">About AquaMind AI</h1>
+              <p style="color: var(--text-secondary); font-size: 14px;">Smart Water Intelligence and Monitoring Platform &bull; Freshathon Hackathon Submission</p>
+            </div>
+
+            <div class="doc-section">
+              <h3>The Real-World Problem</h3>
+              <p>
+                Colleges, educational campuses, apartment townships, and commercial buildings consume millions of litres of water each month. In most institutional environments, water meters are read manually once a week or month—or not monitored at all until reservoirs run dry or massive physical damage becomes visible.
+              </p>
+              <p>
+                Unnoticed pipe fractures, stuck overhead tank float valves, underground seepage, and abnormal nocturnal consumption frequently go undetected for days or weeks. This causes immense ecological water loss, inflated utility expenditures, and structural damage.
+              </p>
+            </div>
+
+            <div class="doc-section">
+              <h3>The AquaMind AI Solution</h3>
+              <p>
+                AquaMind AI provides continuous water intelligence. By reading real-time digital flow telemetry, establishing statistical baselines for each distribution node, and applying anomaly detection algorithms, AquaMind flags unexpected flow surges within minutes.
+              </p>
+              <p>
+                Crucially, AquaMind does not blindly label every fluctuation as a confirmed burst. The platform provides transparent explanations, itemizes plausible physical causes (demand spike, float valve failure, or line rupture), and issues clear, actionable directives for maintenance personnel.
+              </p>
+            </div>
+
+            <div class="doc-section">
+              <h3>Sustainable Development Goals (SDG) Alignment</h3>
+              <p>
+                <strong>Primary SDG 6: Clean Water and Sanitation:</strong> Ensuring efficient water use, curbing massive distribution losses, and preserving freshwater reserves for communities.
+              </p>
+              <p>
+                <strong>Secondary SDG 12: Responsible Consumption and Production:</strong> Promoting institutional accountability, continuous resource telemetry, and data-driven infrastructure maintenance.
+              </p>
+            </div>
+
+            <div class="doc-section">
+              <h3>Development Roadmap</h3>
+              <div class="roadmap-timeline-grid">
+                <div class="roadmap-phase-card">
+                  <span class="phase-tag">Phase 1 &bull; Current</span>
+                  <strong style="color: var(--text-primary); font-size: 13px;">Interactive Prototype</strong>
+                  <p style="font-size: 12px; margin-top: 6px; color: var(--text-secondary);">
+                    Full dashboard architecture, statistical baseline deviations, interactive simulator, and maintenance alert workflows.
+                  </p>
+                </div>
+                <div class="roadmap-phase-card">
+                  <span class="phase-tag">Phase 2 &bull; Planned</span>
+                  <strong style="color: var(--text-primary); font-size: 13px;">Scikit-Learn ML Models</strong>
+                  <p style="font-size: 12px; margin-top: 6px; color: var(--text-secondary);">
+                    Integration of Isolation Forest and ARIMA forecasting trained on multi-month seasonal campus datasets.
+                  </p>
+                </div>
+                <div class="roadmap-phase-card">
+                  <span class="phase-tag">Phase 3 &bull; Planned</span>
+                  <strong style="color: var(--text-primary); font-size: 13px;">Physical IoT Integration</strong>
+                  <p style="font-size: 12px; margin-top: 6px; color: var(--text-secondary);">
+                    Hardware interface with ultrasonic flow meters, LoRaWAN wireless gateways, and MQTT ingestion pipelines.
+                  </p>
+                </div>
+                <div class="roadmap-phase-card">
+                  <span class="phase-tag">Phase 4 &bull; Planned</span>
+                  <strong style="color: var(--text-primary); font-size: 13px;">Multi-Campus Deployment</strong>
+                  <p style="font-size: 12px; margin-top: 6px; color: var(--text-secondary);">
+                    Multi-tenant cloud architecture, automated solenoid valve shutoff triggers, and cross-facility conservation benchmarking.
+                  </p>
+                </div>
+              </div>
+            </div>
+          </div>
+
+        </section>
+
+        <!-- ================================================================
+             VIEW 7: PRIVACY POLICY
+             ================================================================ -->
+        <section id="view-privacy" class="view-section">
+          
+          <div class="info-doc-container">
+            <div class="doc-header">
+              <h1 style="font-size: 24px; margin-bottom: 6px;">Privacy Policy &amp; Demonstration Notice</h1>
+              <p style="color: var(--text-secondary); font-size: 14px;">Educational Hackathon Governance Framework</p>
+            </div>
+
+            <div class="doc-section">
+              <h3>Educational Prototype Notice</h3>
+              <p>
+                AquaMind AI is an academic and technical prototype developed for evaluation at the Freshathon college hackathon. This platform currently operates in <strong>Demonstration Mode</strong> utilizing synthetic and mathematically simulated telemetry records.
+              </p>
+              <p>
+                No actual personal telemetry, individual residential habits, or proprietary administrative records from the physical RIT campus are stored, collected, or disclosed by this prototype.
+              </p>
+            </div>
+
+            <div class="doc-section">
+              <h3>Future Data Governance (Roadmap Phases 2–4)</h3>
+              <p>
+                In subsequent production phases involving physical IoT water meters, telemetry data will be encrypted in transit via TLS 1.3 and stored in compliance with applicable regional data protection guidelines. Access controls will restrict node-level configuration to verified institutional administrators.
+              </p>
+            </div>
+
+            <div class="doc-section">
+              <h3>Cookies and Local State</h3>
+              <p>
+                The prototype uses local session memory and REST API transactions solely to support interactive simulations (e.g., simulating normal readings, triggering anomalies, and resetting demonstration data). No third-party commercial trackers or advertising pixels are present.
+              </p>
+            </div>
+          </div>
+
+        </section>
+
+        <!-- ================================================================
+             VIEW 8: TERMS OF SERVICE
+             ================================================================ -->
+        <section id="view-terms" class="view-section">
+          
+          <div class="info-doc-container">
+            <div class="doc-header">
+              <h1 style="font-size: 24px; margin-bottom: 6px;">Terms of Service &amp; Usage Conditions</h1>
+              <p style="color: var(--text-secondary); font-size: 14px;">Hackathon Demonstration Usage Terms</p>
+            </div>
+
+            <div class="doc-section">
+              <h3>Evaluation &amp; Demonstration Use</h3>
+              <p>
+                This software is provided exclusively for review, demonstration, and evaluation by hackathon judges, mentors, and academic participants. All predictive indicators, anomaly alerts, and conservation statistics displayed are computational demonstrations and do not represent verified physical plumbing conditions.
+              </p>
+            </div>
+
+            <div class="doc-section">
+              <h3>Non-Liability for Real Infrastructure Decisions</h3>
+              <p>
+                AquaMind AI Phase 1 must not be used as the sole basis for critical safety or emergency shutoff decisions regarding high-pressure municipal or industrial water mains without certified physical instrumentation and secondary human operator confirmation.
+              </p>
+            </div>
+
+            <div class="doc-section">
+              <h3>Open Architecture</h3>
+              <p>
+                The platform is architected with modular separation between the presentation tier, REST services, baseline statistical evaluator, and future machine learning models to enable seamless expansion during subsequent rounds of the competition.
+              </p>
+            </div>
+          </div>
+
+        </section>
+
+      </div>
+    </main>
+
+  </div>
+
+  <!-- ====================================================================
+       RESOLVE ALERT MODAL
+       ==================================================================== -->
+  <div class="modal-overlay" id="resolveAlertModal">
+    <div class="modal-box">
+      <div class="modal-header">
+        <h3 style="font-size: 16px;">Resolve Maintenance Alert</h3>
+        <button class="modal-close-btn" onclick="closeResolveModal()">&times;</button>
+      </div>
+      <div style="font-size: 13px; color: var(--text-secondary); margin-bottom: 14px;">
+        Record the campus physical inspection results to close this alert and update system telemetry.
+      </div>
+      <div style="margin-bottom: 12px;">
+        <label style="display: block; font-size: 11px; text-transform: uppercase; color: var(--text-muted); margin-bottom: 4px;">Alert Reference</label>
+        <input type="text" id="resolveAlertIdField" class="filter-input" style="width: 100%;" readonly>
+      </div>
+      <div style="margin-bottom: 16px;">
+        <label style="display: block; font-size: 11px; text-transform: uppercase; color: var(--text-muted); margin-bottom: 4px;">Technician Resolution Notes</label>
+        <textarea id="resolveNotesInput" class="filter-input" style="width: 100%; height: 70px; resize: none; font-family: var(--font-body);" placeholder="e.g. Inspected pipeline flange at junction B; replaced worn seal; flow normalized."></textarea>
+      </div>
+      <div style="display: flex; justify-content: flex-end; gap: 8px;">
+        <button class="secondary-btn" onclick="closeResolveModal()">Cancel</button>
+        <button class="primary-btn" onclick="submitResolveAlert()">Mark as Resolved</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ====================================================================
+       TOAST NOTIFICATION COMPONENT
+       ==================================================================== -->
+  <div class="toast-notice" id="toastNotice">
+    <span style="width: 8px; height: 8px; border-radius: 50%; background-color: var(--accent-water);" id="toastDot"></span>
+    <div>
+      <div id="toastTitle" style="font-weight: 600; font-size: 12px; color: var(--text-primary);">Notification</div>
+      <div id="toastMsg" style="font-size: 11.5px; color: var(--text-secondary);">Message details here.</div>
+    </div>
+  </div>
+
+  <!-- Application JS -->
+  <script src="./static/js/app.js"></script>
+</body>
+</html>
